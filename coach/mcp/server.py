@@ -21,8 +21,9 @@ from starlette.responses import JSONResponse
 from coach.config import Settings, get_settings
 from coach.db.migrate import current_version
 from coach.integrations.garmin import GarminClient
+from coach.integrations.gcal import GCalClient
 from coach.integrations.intervals import IntervalsClient
-from coach.mcp import tools_read, tools_ride, tools_write
+from coach.mcp import tools_events, tools_read, tools_ride, tools_write
 from coach.mcp.auth import DEFAULT_STORAGE_DIR, CoachGitHubProvider
 
 REQUIRED_SCHEMA_VERSION = 8
@@ -128,6 +129,12 @@ def build_server(
 
     tools_read.register(mcp, db_path)
     tools_write.register(mcp, db_path, client_factory=lambda: IntervalsClient.from_settings(settings))
+    tools_events.register(
+        mcp,
+        db_path,
+        gcal_factory=lambda: GCalClient.from_settings(settings),
+        events_calendar_id=settings.google_events_calendar_id,
+    )
     tools_ride.register(
         mcp,
         db_path,
