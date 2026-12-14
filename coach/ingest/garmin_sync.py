@@ -53,6 +53,7 @@ COLUMNS = (
     "sleep_deep_secs", "sleep_light_secs", "sleep_rem_secs", "sleep_awake_secs",
     "sleep_start_utc", "sleep_end_utc", "sleep_avg_stress",
     "avg_stress", "body_battery_high", "body_battery_low", "hrv_weekly_avg",
+    "active_kcal", "resting_kcal",
 )
 
 
@@ -100,10 +101,13 @@ def parse(sleep: list[dict], summaries: list[dict], hrv: list[dict], oldest: dat
         if day:
             stress = d.get("stress") or {}
             battery = d.get("bodyBattery") or {}
+            calories = d.get("calories") or {}
             put(day,
                 avg_stress=_non_negative(stress.get("avgLevel")),
                 body_battery_high=_non_negative(battery.get("maxValue")),
-                body_battery_low=_non_negative(battery.get("minValue")))
+                body_battery_low=_non_negative(battery.get("minValue")),
+                active_kcal=_non_negative(calories.get("burnedActive")),
+                resting_kcal=_non_negative(calories.get("burnedResting")))
     for h in hrv:
         day = _in_range(h.get("calendarDate"), oldest, newest)
         if day:

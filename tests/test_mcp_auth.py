@@ -253,7 +253,7 @@ def test_healthz_reports_schema_version(make_client) -> None:
     client, _ = make_client()
     response = client.get("/healthz")
     assert response.status_code == 200
-    assert response.json() == {"ok": True, "schema_version": 7}
+    assert response.json() == {"ok": True, "schema_version": 8}
 
 
 # --- DCR hardening ------------------------------------------------------------------

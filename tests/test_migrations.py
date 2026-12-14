@@ -105,3 +105,8 @@ def test_supplement_timing_checked(db):
 def test_supplement_intake_fk(db):
     with pytest.raises(sqlite3.IntegrityError):
         db.execute("INSERT INTO supplement_intake (supplement_id, local_date, ts_utc) VALUES (999, 'd', 't')")
+
+
+def test_008_adds_daily_kcal(db):
+    assert current_version(db) >= 8
+    assert {"active_kcal", "resting_kcal"} <= _cols(db, "wellness_day")

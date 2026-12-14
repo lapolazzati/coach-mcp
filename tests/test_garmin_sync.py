@@ -36,7 +36,8 @@ SLEEP = [
 ]
 SUMMARIES = {"data": [
     {"calendarDate": "2026-11-04", "stress": {"avgLevel": 29, "maxLevel": 86, "qualifier": "balanced"},
-     "bodyBattery": {"minValue": 26, "maxValue": 61, "chargedValue": 40}},
+     "bodyBattery": {"minValue": 26, "maxValue": 61, "chargedValue": 40},
+     "calories": {"burnedResting": 2098, "burnedActive": 145, "burnedTotal": 2243, "consumedGoal": 1700}},
     {"calendarDate": "2026-11-05", "stress": {"avgLevel": -2}, "bodyBattery": {"minValue": 15, "maxValue": 97}},
     {"calendarDate": "2026-11-06", "stress": {}, "bodyBattery": {}},
 ]}
@@ -103,6 +104,8 @@ def test_sync_maps_garmin_only_columns(conn):
     # -1 / -2 mean "not enough data"
     assert row(conn, "2026-11-06", "sleep_avg_stress, avg_stress") == (None, None)
     assert row(conn, "2026-11-05", "avg_stress, body_battery_high, hrv_weekly_avg") == (None, 97, 60)
+    assert row(conn, "2026-11-04", "active_kcal, resting_kcal") == (145, 2098)
+    assert row(conn, "2026-11-05", "active_kcal, resting_kcal") == (None, None)
     # one token exchange for the whole run
     assert sum(1 for c in calls if c.url.path == TOKEN_PATH) == 1
     assert conn.execute("SELECT value FROM sync_state WHERE key = ?", (g.WELLNESS_KEY,)).fetchone() is not None
