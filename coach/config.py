@@ -50,11 +50,16 @@ class Settings(BaseSettings):
     google_maps_api_key: SecretStr | None = None
     coach_home_address: str | None = None
 
+    # Bearer token the Mac (Scrittura Raycast extension) sends to POST /api/focus/sessions.
+    # Unset = the endpoint answers 503.
+    coach_ingest_token: SecretStr | None = None
+
     @field_validator("intervals_api_key", "garmin_personal_api_key", "intervals_athlete_id",
                      "garmin_personal_api_key_expires", "coach_mcp_public_url",
                      "coach_mcp_allowed_github_id", "coach_mcp_github_client_id",
                      "coach_mcp_github_client_secret", "coach_mcp_jwt_key",
                      "coach_mcp_storage_key", "google_sa_json", "google_maps_api_key", "coach_home_address",
+                     "coach_ingest_token",
                      mode="before")
     @classmethod
     def _blank_is_none(cls, v):

@@ -214,7 +214,7 @@ async def test_tool_listing_annotations_match_ktd6(db: tuple[Path, sqlite3.Conne
     path, _ = db
     tools = {t.name: t for t in await server(path).list_tools()}
     logging = {"log_meal", "log_weight", "add_note", "log_supplement", "set_supplement", "save_weekly_review",
-               "set_athlete_settings"}
+               "set_athlete_settings", "reconcile_focus"}
     plan = {"move_session", "skip_session", "swap_sessions", "save_month_plan", "undo_change"}
     assert set(tools) == logging | plan
     for name, tool in tools.items():

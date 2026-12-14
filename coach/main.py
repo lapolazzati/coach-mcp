@@ -18,6 +18,7 @@ from coach.integrations.intervals import IntervalsClient
 from coach.jobs.scheduler import build_scheduler
 from coach.store import db as store_db
 from coach.web.app import create_app
+from coach.web.ingest import build_router as build_focus_router
 
 
 def build_app() -> FastAPI:
@@ -46,6 +47,12 @@ def build_app() -> FastAPI:
 
     app = create_app(settings.coach_db_path)
     app.router.lifespan_context = lifespan
+
+    def ingest_token() -> str | None:
+        secret = settings.coach_ingest_token
+        return secret.get_secret_value() if secret else None
+
+    app.include_router(build_focus_router(settings.coach_db_path, ingest_token))
 
     @app.get("/healthz")
     def healthz() -> JSONResponse:

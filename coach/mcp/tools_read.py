@@ -28,6 +28,7 @@ from coach.mcp.format import (
     parse_day,
     utc_now,
 )
+from coach.store import focus
 from coach.store.db import fetch_all, fetch_one, today_local
 from coach.store.logs import weight_mean_7d
 from coach.web.context import _DAY, CURVE, _best_watts
@@ -375,3 +376,19 @@ def register(mcp: FastMCP, db_path: Path | str, *, today: Today = today_local, n
                 "review": review,
                 "note": None if row else "no weekly summary computed for this week yet",
             })
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_focus(year: int | None = None) -> Result:
+        """Focus/writing year, GitHub style: totals, minutes per mode, streaks, months, active days (provisional=unconfirmed)."""
+        day = today()
+        year = year or day.year
+        if not 2020 <= year <= day.year + 1:
+            return error(f"year must be between 2020 and {day.year + 1}, got {year}")
+        with ro() as conn:
+            grid = focus.year_grid(conn, year, day)
+            months: dict[str, int] = {}
+            for d in grid["days"]:
+                months[d["date"][:7]] = months.get(d["date"][:7], 0) + d["minutes"]
+            active = [{k: v for k, v in d.items() if k != "level"} for d in grid["days"] if d["sessions"] or d["aborted"]]
+            return reply(conn, {"year": year, "totals": grid["totals"], "streak": grid["streak"],
+                                "months": months, "levels_min": grid["levels_min"], "days": active})

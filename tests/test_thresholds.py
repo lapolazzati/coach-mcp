@@ -24,7 +24,7 @@ def test_migration_006_applies_on_top_of_005(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "migrations", lambda: [x for x in real if x[0] <= 5])
     migrate(c)
     monkeypatch.setattr(m, "migrations", lambda: real)
-    assert migrate(c) == ["006_athlete_threshold.sql"]
+    assert migrate(c)[0] == "006_athlete_threshold.sql"
     cols = {r[1] for r in c.execute("PRAGMA table_info(athlete_threshold)")}
     assert cols == {"id", "kind", "value", "effective_from", "note", "created_at", "updated_at"}
 

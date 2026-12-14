@@ -175,7 +175,7 @@ async def test_tool_listing_exposes_read_only_annotations(db: tuple[Path, sqlite
     tools = await server(path).list_tools()
     names = {t.name for t in tools}
     assert names == {"get_today", "get_wellness", "get_training", "get_trends", "get_plan", "get_notes",
-                     "get_meals", "get_supplements", "get_week_summary"}
+                     "get_meals", "get_supplements", "get_week_summary", "get_focus"}
     for tool in tools:
         assert tool.description and "\n" not in tool.description.strip(), tool.name
         assert tool.annotations is not None and tool.annotations.readOnlyHint is True, tool.name

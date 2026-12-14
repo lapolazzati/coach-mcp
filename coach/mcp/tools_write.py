@@ -24,7 +24,7 @@ from coach.integrations.intervals import IntervalsError
 from coach.mcp.format import Clock, Result, error, utc_now, written
 from coach.plan import month as month_plan
 from coach.plan.reconcile import EventsClient, reconcile
-from coach.store import logs, plan_ops, thresholds
+from coach.store import focus, logs, plan_ops, thresholds
 from coach.store.db import connect_write, fetch_all, fetch_one, today_local, transaction
 
 ACTOR = "claude"
@@ -179,6 +179,19 @@ def register(mcp: FastMCP, db_path: Path | str, *, client_factory: ClientFactory
         assert res.row is not None
         what = "Note already saved" if res.status == "existing" else "Note saved"
         return written(f"{what} for {res.row['local_date']}", status=res.status, note=res.row, audit_id=res.audit_id)
+
+    @mcp.tool(annotations=LOGGING)
+    def reconcile_focus(sessions: list[dict[str, Any]], since: str, client_ref: str | None = None) -> Result:
+        """Nightly: pass Raycast explore-focus-activity sessions since `since` (ISO UTC) to confirm focus minutes."""
+        with db() as conn:
+            try:
+                res = focus.reconcile_raycast(conn, sessions, since=since, now=now(), actor="job:focus-reconcile")
+            except ValueError as exc:
+                return error(str(exc))
+        counts = res.as_dict()
+        done = ", ".join(f"{v} {k}" for k, v in counts.items() if v) or "nothing to do"
+        return written(f"Focus reconciled: {done}",
+                       status="ok", **counts, details=res.details[:20], client_ref=client_ref)
 
     @mcp.tool(annotations=LOGGING)
     def log_supplement(supplement: str, local_date: str | None = None, timing: str | None = None,

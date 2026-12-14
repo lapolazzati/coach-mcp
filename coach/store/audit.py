@@ -34,6 +34,7 @@ ENTITY_PK: dict[str, str] = {
     "supplement_intake": "id",
     "weekly_review": "week_start",
     "athlete_threshold": "id",
+    "focus_session": "id",
 }
 
 SESSION_BOOKKEEPING = frozenset({
