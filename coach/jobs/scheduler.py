@@ -20,6 +20,7 @@ from apscheduler.triggers.cron import CronTrigger  # type: ignore[import-untyped
 from apscheduler.triggers.date import DateTrigger  # type: ignore[import-untyped]
 from apscheduler.triggers.interval import IntervalTrigger  # type: ignore[import-untyped]
 
+from coach.ingest import gcal_sync
 from coach.jobs import backup, morning, weekly
 from coach.jobs import garmin as garmin_job
 from coach.jobs import sync as sync_job
@@ -71,7 +72,8 @@ def morning_trigger(tz: ZoneInfo) -> OrTrigger:
 
 def build_scheduler(settings: Any, conn_factory: ConnFactory, client_factory: ClientFactory,
                     *, now: datetime | None = None,
-                    garmin_factory: ClientFactory | None = None) -> BackgroundScheduler:
+                    garmin_factory: ClientFactory | None = None,
+                    gcal_factory: ClientFactory | None = None) -> BackgroundScheduler:
     tz = ZoneInfo(settings.coach_tz)
     scheduler = BackgroundScheduler(timezone=tz, job_defaults=dict(JOB_DEFAULTS))
 
@@ -93,6 +95,18 @@ def build_scheduler(settings: Any, conn_factory: ConnFactory, client_factory: Cl
 
         scheduler.add_job(_job("garmin", garmin_body, tz, conn_factory, garmin_factory),
                           IntervalTrigger(minutes=30, timezone=tz), id="garmin")
+
+    if gcal_factory is not None:
+        cal_ids = gcal_sync.calendar_ids(settings)
+        events_cal = getattr(settings, "google_events_calendar_id", None)
+
+        def gcal_body(conn: sqlite3.Connection, client: Any, at: datetime) -> Any:
+            if client is None:
+                return {"skipped": "google calendar not configured"}
+            return gcal_sync.sync(conn, client, cal_ids, events_cal, at)
+
+        scheduler.add_job(_job("calendar", gcal_body, tz, conn_factory, gcal_factory),
+                          IntervalTrigger(minutes=30, timezone=tz), id="calendar")
 
     start = (now or datetime.now(tz)).astimezone(tz)
     conn = conn_factory()

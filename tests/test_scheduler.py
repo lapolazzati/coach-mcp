@@ -125,3 +125,11 @@ def test_garmin_job_only_when_configured(db_path: Path) -> None:
                                   garmin_factory=lambda: None)
     assert "garmin" in {j.id for j in s.get_jobs()}
     assert "garmin" not in {j.id for j in build(db_path, now).get_jobs()}
+
+
+def test_calendar_job_only_when_configured(db_path: Path) -> None:
+    now = datetime(2026, 11, 2, 12, 0, tzinfo=TZ)
+    s = scheduler.build_scheduler(SimpleNamespace(coach_tz="Europe/Rome", google_calendar_ids="primary"),
+                                  lambda: connect_write(db_path), lambda: None, now=now, gcal_factory=lambda: None)
+    assert "calendar" in {j.id for j in s.get_jobs()}
+    assert "calendar" not in {j.id for j in build(db_path, now).get_jobs()}

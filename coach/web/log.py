@@ -71,10 +71,15 @@ def _spans(db: sqlite3.Connection, oldest: date, newest: date) -> list[Span]:
         end = _utc(r["ended_utc"]) if r["ended_utc"] else start + timedelta(minutes=int(r["mins"] or 0))
         writing = r["kind"] == "writing" or r["mode"] == "scrittura"
         out.append(Span("write" if writing else "focus", start, end))
-    for r in fetch_all(db, "SELECT kind, start_utc, end_utc FROM calendar_event WHERE kind IN ('meeting', 'big')"
-                       " AND status != 'cancelled' AND end_utc > ? AND start_utc < ?"
-                       " AND (kind = 'big' OR all_day = 0)", (lo_s, hi_s)):
-        out.append(Span("meet" if r["kind"] == "meeting" else "event", _utc(r["start_utc"]), _utc(r["end_utc"])))
+    for r in fetch_all(db, "SELECT kind, start_utc, end_utc, all_day FROM calendar_event"
+                       " WHERE kind IN ('meeting', 'big') AND status NOT IN ('cancelled', 'declined')"
+                       " AND end_utc > ? AND start_utc < ? AND (kind = 'big' OR all_day = 0)", (lo_s, hi_s)):
+        start, end = _utc(r["start_utc"]), _utc(r["end_utc"])
+        if r["all_day"]:
+            # all-day rows hold the wall dates at UTC midnight (end exclusive): span Rome midnights
+            start = datetime.combine(start.date(), time(0), TZ).astimezone(UTC)
+            end = datetime.combine(end.date(), time(0), TZ).astimezone(UTC)
+        out.append(Span("meet" if r["kind"] == "meeting" else "event", start, end))
     return out
 
 
@@ -134,7 +139,7 @@ def _meeting_counts(db: sqlite3.Connection, oldest: date, newest: date) -> dict[
     _, hi = _day_bounds(newest)
     counts: dict[str, int] = {}
     for r in fetch_all(db, "SELECT start_utc FROM calendar_event WHERE kind = 'meeting' AND all_day = 0"
-                       " AND status != 'cancelled' AND start_utc >= ? AND start_utc < ?",
+                       " AND status NOT IN ('cancelled', 'declined') AND start_utc >= ? AND start_utc < ?",
                        (lo.strftime("%Y-%m-%dT%H:%M:%SZ"), hi.strftime("%Y-%m-%dT%H:%M:%SZ"))):
         key = _utc(r["start_utc"]).astimezone(TZ).date().isoformat()
         counts[key] = counts.get(key, 0) + 1
@@ -144,11 +149,11 @@ def _meeting_counts(db: sqlite3.Connection, oldest: date, newest: date) -> dict[
 def _next_event(db: sqlite3.Connection, today: date) -> dict | None:
     now = datetime.combine(today, time(0), TZ).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     row = fetch_one(db, "SELECT title, start_utc, all_day FROM calendar_event WHERE kind = 'big'"
-                    " AND status != 'cancelled' AND end_utc > ? ORDER BY start_utc LIMIT 1", (now,))
+                    " AND status NOT IN ('cancelled', 'declined') AND end_utc > ? ORDER BY start_utc LIMIT 1", (now,))
     event: dict | None = None
     if row is not None:
         start = _utc(row["start_utc"])
-        day = start.date() if row["all_day"] else start.astimezone(TZ).date()
+        day = start.astimezone(TZ).date()
         event = {"title": row["title"] or "Untitled", "date": day, "race": False}
     if course.RACE_DAY >= today and (event is None or course.RACE_DAY <= event["date"]):
         event = {"title": course.RACE_NAME, "date": course.RACE_DAY, "race": True}

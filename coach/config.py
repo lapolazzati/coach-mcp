@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     google_sa_json: SecretStr | None = None      # service-account JSON (inline) for DWD
     google_subject: str = "l@ethon.io"
     google_calendar_ids: str = "primary"          # comma-separated
+    # Shared family calendar of big events (holidays, trips, races); its events are kind 'big'.
+    google_events_calendar_id: str | None = None
     google_maps_api_key: SecretStr | None = None
     coach_home_address: str | None = None
 
@@ -59,7 +61,7 @@ class Settings(BaseSettings):
                      "coach_mcp_allowed_github_id", "coach_mcp_github_client_id",
                      "coach_mcp_github_client_secret", "coach_mcp_jwt_key",
                      "coach_mcp_storage_key", "google_sa_json", "google_maps_api_key", "coach_home_address",
-                     "coach_ingest_token",
+                     "coach_ingest_token", "google_events_calendar_id",
                      mode="before")
     @classmethod
     def _blank_is_none(cls, v):

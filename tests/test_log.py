@@ -91,12 +91,23 @@ def test_margin_thresholds(db):
 
 
 def test_big_event_before_race_wins_and_outlines_cells(db):
-    _event(db, "2026-12-26", "2026-12-30", kind="big", all_day=1, title="Sardinia trip", cal="family")
+    _event(db, "2026-12-26T00:00:00Z", "2026-12-30T00:00:00Z", kind="big", all_day=1, title="Sardinia trip", cal="family")
     _event(db, "2026-12-14T17:00:00Z", "2026-12-14T21:00:00Z", kind="big", title="Concert", cal="family")
     ev = build_log_context(db, TODAY)["event"]
     assert ev["title"] == "Concert" and ev["when"] == "today" and not ev["race"]
     hours = _today(build_log_context(db, TODAY))["hours"]
     assert [h for h, c in enumerate(hours) if c["event"]] == [18, 19, 20, 21]
+
+
+def test_all_day_event_spans_rome_midnights_and_declined_is_ignored(db):
+    _event(db, "2026-12-14T00:00:00Z", "2026-12-15T00:00:00Z", kind="big", all_day=1, title="Ski day", cal="family")
+    _event(db, "2026-12-14T08:00:00Z", "2026-12-14T09:00:00Z", title="nope", status="declined")
+    ctx = build_log_context(db, TODAY)
+    assert ctx["event"]["title"] == "Ski day" and ctx["event"]["when"] == "today"
+    today = _today(ctx)
+    assert all(c["event"] for c in today["hours"])  # 00-24 Rome, not shifted by the UTC offset
+    assert not any(c["event"] for c in ctx["days"][1]["hours"])
+    assert today["hours"][9]["fill"] is None and today["meetings"]["text"] == "·"
 
 
 def test_race_countdown_carries_fitness(db):

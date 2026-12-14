@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from contextlib import asynccontextmanager
 
@@ -14,11 +15,14 @@ from fastapi.responses import JSONResponse
 from coach.config import get_settings
 from coach.db import migrate as db_migrate
 from coach.integrations.garmin import GarminClient
+from coach.integrations.gcal import GCalClient, GCalError
 from coach.integrations.intervals import IntervalsClient
 from coach.jobs.scheduler import build_scheduler
 from coach.store import db as store_db
 from coach.web.app import create_app
 from coach.web.ingest import build_router as build_focus_router
+
+log = logging.getLogger(__name__)
 
 
 def build_app() -> FastAPI:
@@ -35,9 +39,15 @@ def build_app() -> FastAPI:
         if settings.coach_scheduler_enabled:
             # one Garmin client for the process, so its 24h bearer token is reused across runs
             garmin = GarminClient.from_settings(settings) if settings.garmin_personal_api_key else None
+            try:
+                gcal = GCalClient.from_settings(settings)
+            except GCalError:
+                log.exception("google calendar: bad GOOGLE_SA_JSON, calendar sync off")
+                gcal = None
             scheduler = build_scheduler(settings, lambda: store_db.connect_write(settings.coach_db_path),
                                         lambda: IntervalsClient.from_settings(settings),
-                                        garmin_factory=(lambda: garmin) if garmin else None)
+                                        garmin_factory=(lambda: garmin) if garmin else None,
+                                        gcal_factory=(lambda: gcal) if gcal else None)
             scheduler.start()
         try:
             yield
