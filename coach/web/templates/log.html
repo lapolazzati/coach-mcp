@@ -1,0 +1,64 @@
+{#- Life log at GET /. Context contract: coach.web.log.build_log_context. -#}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Log · {{ today.label }}</title>
+  <link rel="stylesheet" href="{{ static_url }}/log.css">
+</head>
+<body class="log">
+<main class="sheet">
+  {% include "_tabs.html" %}
+  <h1 class="hd"><span><span class="mk">#</span> Log</span><span class="mute">{{ today.label }}</span></h1>
+
+  {% if session_line %}
+  <p class="today"><span class="mute">today:</span> <a href="/fitness">{{ session_line }}</a></p>
+  {% endif %}
+
+  <h2 class="hd"><span><span class="mk">##</span> Next big event</span></h2>
+  {% if event %}
+  <div class="ev">
+    <div class="ev__row"><span>{{ event.title }} <span class="mute">· {{ event.label }}</span></span><span class="ev__when">{{ event.when }}</span></div>
+    {% if event.fitness %}
+    <div class="ev__fit">
+      <span>CTL <b>{{ event.fitness.ctl_now }}</b><span class="mute">/{{ event.fitness.ctl_race_target }}</span></span>
+      <span>ATL <b>{{ event.fitness.atl_now }}</b></span>
+      <span>TSB <b class="{{ 'bad' if event.fitness.tsb_now < -20 else ('good' if event.fitness.tsb_now > 0 else '') }}">{{ '%+d' % event.fitness.tsb_now }}</b></span>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="mute">Nothing ahead. Add one in the family calendar or ask Claude.</p>
+  {% endif %}
+
+  <h2 class="hd"><span><span class="mk">##</span> Days</span>
+    <span class="chips">{% for n in day_choices %}<a class="{{ 'on' if n == days_n }}" href="?days={{ n }}&year={{ year.metric }}">{{ n }}D</a>{% endfor %}</span>
+  </h2>
+  <div class="hgrid" role="table" aria-label="Hours of the last {{ days_n }} days">
+    <span class="hh"></span>
+    {% for h in range(24) %}<span class="hh">{{ '%02d' % h if h % 6 == 0 else '' }}</span>{% endfor %}
+    <span class="hh r">sleep</span><span class="hh r">mt</span><span class="hh r">words</span>
+    {% for d in days %}
+    <span class="dl{{ ' t' if d.today }}{{ ' we' if d.weekend }}">{{ d.label }}</span>
+    {% for c in d.hours %}<i class="{{ ('c-' ~ c.fill) if c.fill }}{{ ' c-ev' if c.event }}"></i>{% endfor %}
+    <span class="num {{ d.sleep.flag }}">{{ d.sleep.text }}</span>
+    <span class="num {{ d.meetings.flag }}">{{ d.meetings.text }}</span>
+    <span class="num {{ d.words.flag }}">{{ d.words.text }}</span>
+    {% endfor %}
+  </div>
+  <p class="legend">
+    <span><i class="c-sleep"></i>sleep</span><span><i class="c-meet"></i>meeting</span><span><i class="c-write"></i>writing</span>
+    <span><i class="c-focus"></i>focus</span><span><i class="c-train"></i>ride/gym</span><span><i class="c-ev"></i>big event</span>
+  </p>
+
+  <h2 class="hd"><span><span class="mk">##</span> Year</span>
+    <span class="chips">{% for m in year.metrics %}<a class="{{ 'on' if m == year.metric }}" href="?days={{ days_n }}&year={{ m }}">{{ m }}</a>{% endfor %}</span>
+  </h2>
+  <div class="ygrid y-{{ year.metric }}">
+    {% for c in year.cells %}<i class="l{{ c.level }}{{ ' f' if c.future }}" title="{{ c.title }}"></i>{% endfor %}
+  </div>
+</main>
+</body>
+</html>

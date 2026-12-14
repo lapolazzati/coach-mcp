@@ -548,3 +548,8 @@ ol { padding: 0; list-style: none; }
   .projection__value { font-size: 64px; }
   .table--seg th:nth-child(3), .table--seg td:nth-child(3) { display: none; }
 }
+
+/* Log | Fitness tabs, shared with the life log. */
+.tabs { display: flex; gap: 14px; max-width: 1180px; margin: 0 auto; padding: 12px var(--gutter) 0; font: 600 13px/1 var(--body); }
+.tabs a { color: var(--gravel-ink); text-decoration: none; padding-bottom: 3px; }
+.tabs a[aria-current] { color: var(--ink); border-bottom: 2px solid var(--terra); }

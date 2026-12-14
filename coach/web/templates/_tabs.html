@@ -1,0 +1,5 @@
+{% set current = tab if tab is defined else '' %}
+<nav class="tabs" aria-label="Sections">
+  <a href="/"{% if current == 'log' %} aria-current="page"{% endif %}>Log</a>
+  <a href="/fitness"{% if current == 'fitness' %} aria-current="page"{% endif %}>Fitness</a>
+</nav>

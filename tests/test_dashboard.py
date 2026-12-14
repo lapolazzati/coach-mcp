@@ -347,7 +347,7 @@ def test_route_serves_dashboard_and_static(tmp_path):
     conn.close()
 
     client = TestClient(create_app(path))
-    res = client.get("/")
+    res = client.get("/fitness")
     assert res.status_code == 200
     assert "81.5" in res.text and "Sample data" not in res.text
     assert client.get("/static/dashboard.css").status_code == 200
@@ -356,6 +356,8 @@ def test_route_serves_dashboard_and_static(tmp_path):
 
 
 def test_route_with_missing_db_renders_day_one(tmp_path):
-    res = TestClient(create_app(tmp_path / "absent.sqlite")).get("/")
+    client = TestClient(create_app(tmp_path / "absent.sqlite"))
+    res = client.get("/fitness")
     assert res.status_code == 200
     assert "Sample data" not in res.text
+    assert client.get("/").status_code == 200
